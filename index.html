@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hotel QR Menu, Payment &amp; Google Review System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --primary: #ea580c;
+      --primary-foreground: #ffffff;
+      --secondary: #ffedd5;
+      --secondary-foreground: #9a3412;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    .veg-icon { display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:3px; border:1.5px solid #16a34a; flex-shrink:0; }
+    .veg-icon::after { content:""; width:6px; height:6px; border-radius:9999px; background:#16a34a; }
+    .nonveg-icon { display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:3px; border:1.5px solid #dc2626; flex-shrink:0; }
+    .nonveg-icon::after { content:""; width:0; height:0; border-left:3.5px solid transparent; border-right:3.5px solid transparent; border-bottom:6px solid #dc2626; }
+    .no-scrollbar::-webkit-scrollbar { display:none; }
+    .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+    @media print {
+      .no-print { display:none !important; }
+      body { background:#fff !important; color:#000 !important; }
+      #print-qr-area { display:block !important; box-shadow:none !important; border:2px solid #000 !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <header class="no-print sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--border)]">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-sm shrink-0">QR</div>
+        <div class="min-w-0">
+          <div id="topbar-hotel-name" class="font-semibold text-sm truncate">Royal Spice Kitchen</div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate">All-in-One Hotel QR System</div>
+        </div>
+      </div>
+      <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+        <button onclick="switchTab('customer')" id="tab-customer" class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">Customer Menu</button>
+        <button onclick="switchTab('kitchen')" id="tab-kitchen" class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5">
+          Kitchen / Owner
+          <span id="kitchen-badge" class="hidden px-1.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--error)] text-white">0</span>
+        </button>
+        <button onclick="switchTab('setup')" id="tab-setup" class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">QR &amp; Setup</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 py-4 pb-24">
+    <!-- CUSTOMER VIEW -->
+    <section id="view-customer" class="space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 id="cust-hotel-name" class="text-lg font-bold">Royal Spice Kitchen</h1>
+              <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">4.8 ★ Google</span>
+            </div>
+            <p id="cust-hotel-tagline" class="text-xs text-[var(--muted-foreground)]">Pure Indian &amp; Tandoor • Fast Table Service</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="table-select" class="text-xs text-[var(--muted-foreground)]">Table:</label>
+            <select id="table-select" onchange="onTableChange()" class="text-xs font-semibold bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-[var(--foreground)]">
+              <option value="Table 1">Table 1</option>
+              <option value="Table 2">Table 2</option>
+              <option value="Table 3">Table 3</option>
+              <option value="Table 5" selected>Table 5</option>
+              <option value="Table 8">Table 8</option>
+              <option value="Room 101">Room 101</option>
+              <option value="Room 204">Room 204</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-[var(--border)] flex flex-wrap items-center gap-2">
+          <input id="menu-search" type="text" oninput="renderMenu()" placeholder="Search dish (Paneer, Biryani, Chai)..."
+            class="flex-1 min-w-[180px] text-xs px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer select-none text-xs font-medium">
+            <input id="veg-only-toggle" type="checkbox" onchange="renderMenu()" class="accent-[var(--primary)]" />
+            <span class="veg-icon"></span><span>Veg Only</span>
+          </label>
+          <a id="header-review-link" href="#" target="_blank" rel="noopener"
+            class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium">★ Google Review</a>
+        </div>
+        <div id="category-strip" class="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+      <div id="active-order-banner" class="hidden bg-[var(--card)] border border-[var(--primary)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">Your Latest Order</div>
+            <div id="active-order-title" class="font-bold text-sm"></div>
+          </div>
+          <span id="active-order-status" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Pending</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openReviewModal()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">★ Leave Google Review</button>
+          <button onclick="sendWhatsAppForLatest()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium">Send Order on WhatsApp</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KITCHEN / OWNER VIEW -->
+    <section id="view-kitchen" class="hidden space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3"><div class="text-xs text-[var(--muted-foreground)]">Today's Orders</div><div id="stat-orders" class="text-xl font-bold mt-1 tabular-nums">0</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3"><div class="text-xs text-[var(--muted-foreground)]">Today's Sales</div><div id="stat-revenue" class="text-xl font-bold mt-1 tabular-nums">₹0</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3"><div class="text-xs text-[var(--muted-foreground)]">Active in Kitchen</div><div id="stat-active" class="text-xl font-bold mt-1 tabular-nums">0</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3"><div class="text-xs text-[var(--muted-foreground)]">Guest Feedbacks</div><div id="stat-feedbacks" class="text-xl font-bold mt-1 tabular-nums">0</div></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button onclick="switchKitchenSub('orders')" id="ksub-orders" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)]">Live Orders</button>
+          <button onclick="switchKitchenSub('menu')" id="ksub-menu" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)]">Edit Menu &amp; Stock</button>
+          <button onclick="switchKitchenSub('feedback')" id="ksub-feedback" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)]">Manager Feedback</button>
+        </div>
+        <label class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
+          <input id="sound-toggle" type="checkbox" checked class="accent-[var(--primary)]" />Order Beep Sound
+        </label>
+      </div>
+
+      <div id="kitchen-orders-panel" class="space-y-3"></div>
+
+      <div id="kitchen-menu-panel" class="hidden space-y-4">
+        <form onsubmit="addMenuItem(event)" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="font-semibold text-sm">+ Add New Dish</div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input id="new-item-name" required type="text" placeholder="Dish name (e.g. Dal Makhani)" class="sm:col-span-2 text-xs px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            <input id="new-item-price" required type="number" min="1" placeholder="Price (₹)" class="text-xs px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            <select id="new-item-cat" class="text-xs px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="Starters">Starters</option>
+              <option value="Main Course" selected>Main Course</option>
+              <option value="Breads">Breads</option>
+              <option value="Beverages">Beverages</option>
+              <option value="Desserts">Desserts</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3 text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="new-veg" value="veg" checked /> <span class="veg-icon"></span> Veg</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="new-veg" value="nonveg" /> <span class="nonveg-icon"></span> Non-Veg</label>
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Add to Menu</button>
+          </div>
+        </form>
+        <div id="admin-menu-list" class="space-y-2"></div>
+      </div>
+
+      <div id="kitchen-feedback-panel" class="hidden space-y-2"></div>
+    </section>
+
+    <!-- QR & SETUP VIEW -->
+    <section id="view-setup" class="hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <form onsubmit="saveHotelSettings(event)" class="no-print bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div>
+            <h2 class="font-bold text-sm">Hotel Details Setup</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Hotel naam, UPI ID aur Google Review link daal kar Save karein.</p>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div><label class="block text-[var(--muted-foreground)] mb-1">Hotel / Restaurant Name</label><input id="cfg-name" type="text" required class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">Tagline / Cuisine</label><input id="cfg-tagline" type="text" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div><label class="block text-[var(--muted-foreground)] mb-1">Hotel UPI ID</label><input id="cfg-upi" type="text" required placeholder="hotelname@upi" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></div>
+              <div><label class="block text-[var(--muted-foreground)] mb-1">Owner WhatsApp (with 91)</label><input id="cfg-whatsapp" type="text" required placeholder="919876543210" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></div>
+            </div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">Google Review Direct Link</label><input id="cfg-review" type="url" required placeholder="https://g.page/r/your-place-id/review" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">Live Website URL (For Table QR)</label><input id="cfg-baseurl" type="url" required class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></div>
+          </div>
+          <div class="pt-1 flex items-center justify-between gap-2">
+            <span id="cfg-saved-msg" class="text-xs font-medium text-[var(--success)] opacity-0 transition-opacity">Saved &amp; Updated!</span>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Save Hotel Settings</button>
+          </div>
+        </form>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="no-print flex flex-wrap items-center justify-between gap-2">
+            <div><h2 class="font-bold text-sm">Table QR Card Generator</h2><p class="text-xs text-[var(--muted-foreground)]">Print karke table par lagayein</p></div>
+            <input id="qr-table-label" type="text" value="Table 5" oninput="renderTableQR()" class="w-24 text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+          </div>
+          <div id="print-qr-area" class="bg-white text-black rounded-xl border border-[var(--border)] p-5 text-center space-y-3 max-w-xs mx-auto">
+            <div>
+              <div id="qr-card-hotel" class="font-extrabold text-base text-black">Royal Spice Kitchen</div>
+              <div id="qr-card-table" class="inline-block mt-1 px-3 py-0.5 rounded-full bg-black text-white text-xs font-semibold">Table 5</div>
+            </div>
+            <div class="flex justify-center"><canvas id="table-qr-canvas" width="240" height="240" class="rounded-lg border border-gray-200"></canvas></div>
+            <div class="space-y-1">
+              <div class="font-bold text-xs uppercase tracking-wide text-black">Scan for Menu • Order • Pay</div>
+              <div class="text-xs text-gray-600">No App Needed • UPI Accepted • ★ Google Review</div>
+              <div id="qr-card-url" class="text-xs text-gray-500 font-mono break-all pt-1"></div>
+            </div>
+          </div>
+          <div class="no-print flex flex-wrap justify-center gap-2 pt-1">
+            <button onclick="downloadTableQR()" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Download QR PNG</button>
+            <button onclick="window.print()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium">Print Standee Card</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FLOATING CART BAR -->
+  <div id="cart-bar" class="no-print hidden fixed bottom-3 left-3 right-3 z-30 max-w-xl mx-auto">
+    <button onclick="openCheckoutModal()" class="w-full px-4 py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg flex items-center justify-between gap-3">
+      <div class="text-left"><div id="cart-bar-count" class="text-xs opacity-90"></div><div id="cart-bar-total" class="text-sm font-bold tabular-nums"></div></div>
+      <div class="text-xs font-semibold">View Cart &amp; Pay →</div>
+    </button>
+  </div>
+
+  <!-- CHECKOUT MODAL -->
+  <div id="checkout-modal" class="no-print hidden fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto p-4 space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+        <div><h3 class="font-bold text-sm">Your Order (<span id="checkout-table-label">Table 5</span>)</h3><p class="text-xs text-[var(--muted-foreground)]">Review items &amp; pay</p></div>
+        <button onclick="closeCheckoutModal()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs">Close</button>
+      </div>
+      <div id="checkout-items" class="space-y-2"></div>
+      <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3 space-y-1.5 text-xs">
+        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Item Total</span><span id="bill-subtotal" class="tabular-nums font-medium">₹0</span></div>
+        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">GST (5%)</span><span id="bill-gst" class="tabular-nums font-medium">₹0</span></div>
+        <div class="flex justify-between pt-1.5 border-t border-[var(--border)] text-sm font-bold"><span>Grand Total</span><span id="bill-grand" class="tabular-nums">₹0</span></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <input id="cust-name" type="text" placeholder="Your Name (Optional)" class="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+        <input id="cust-note" type="text" placeholder="Cooking note (e.g. Less spicy)" class="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+      </div>
+      <div class="space-y-2">
+        <div class="text-xs font-semibold">Select Payment Mode</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="selectPayMode('upi')" id="paymode-upi" class="p-2.5 rounded-xl border text-left text-xs"><div class="font-bold">Pay via UPI Now</div><div class="text-[var(--muted-foreground)] mt-0.5">GPay / PhonePe / Paytm</div></button>
+          <button type="button" onclick="selectPayMode('counter')" id="paymode-counter" class="p-2.5 rounded-xl border text-left text-xs"><div class="font-bold">Pay at Counter</div><div class="text-[var(--muted-foreground)] mt-0.5">Cash / Room Bill</div></button>
+        </div>
+        <div id="upi-pay-box" class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3 text-center space-y-2">
+          <div class="text-xs font-semibold">Scan &amp; Pay <span id="upi-amount-label" class="font-bold">₹0</span> to <span id="upi-id-label" class="font-mono"></span></div>
+          <div class="flex justify-center"><div class="bg-white p-2 rounded-lg inline-block"><canvas id="upi-qr-canvas" width="180" height="180"></canvas></div></div>
+          <a id="upi-deep-link" href="#" class="inline-block px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--link)]">Open UPI App on Phone</a>
+        </div>
+      </div>
+      <button onclick="placeOrder()" id="place-order-btn" class="w-full py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm">Confirm Payment &amp; Place Order</button>
+    </div>
+  </div>
+
+  <!-- ORDER SUCCESS + GOOGLE REVIEW MODAL -->
+  <div id="review-modal" class="no-print hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] w-full max-w-md rounded-2xl p-5 space-y-4 text-center">
+      <div class="w-12 h-12 rounded-full bg-green-100 text-[var(--success)] mx-auto flex items-center justify-center text-2xl font-bold">✓</div>
+      <div class="space-y-1">
+        <h3 id="success-heading" class="text-base font-bold">Order Confirmed!</h3>
+        <p id="success-sub" class="text-xs text-[var(--muted-foreground)]"></p>
+      </div>
+      <button onclick="sendWhatsAppForLatest()" class="w-full py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold">Send Order Copy on Hotel WhatsApp</button>
+      <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="text-xs font-semibold">Enjoying your experience?</div>
+        <div class="flex justify-center gap-1 text-2xl">
+          <button type="button" onclick="selectStar(1)" class="star-btn px-1 text-[var(--warning)]">★</button>
+          <button type="button" onclick="selectStar(2)" class="star-btn px-1 text-[var(--warning)]">★</button>
+          <button type="button" onclick="selectStar(3)" class="star-btn px-1 text-[var(--warning)]">★</button>
+          <button type="button" onclick="selectStar(4)" class="star-btn px-1 text-[var(--warning)]">★</button>
+          <button type="button" onclick="selectStar(5)" class="star-btn px-1 text-[var(--warning)]">★</button>
+        </div>
+        <a id="modal-google-review-btn" href="#" target="_blank" rel="noopener" class="block w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">★ Post Review on Google Maps</a>
+        <div class="pt-2 border-t border-[var(--border)] text-left space-y-2">
+          <button type="button" onclick="togglePrivateFeedback()" class="text-xs text-[var(--muted-foreground)] underline w-full text-center">Have an issue? Tell Manager directly</button>
+          <div id="private-feedback-box" class="hidden space-y-2">
+            <textarea id="private-feedback-text" rows="2" placeholder="Write message to manager..." class="w-full text-xs p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)]"></textarea>
+            <button type="button" onclick="submitPrivateFeedback()" class="w-full py-2 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">Send to Manager</button>
+          </div>
+          <div id="private-feedback-done" class="hidden text-xs text-center text-[var(--success)] font-medium">Thank you! Sent to Manager.</div>
+        </div>
+      </div>
+      <button onclick="closeReviewModal()" class="w-full py-2 rounded-xl border border-[var(--border)] text-xs font-medium">Back to Menu</button>
+    </div>
+  </div>
+
+  <div id="toast" class="no-print hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    const MiniQR = (() => {
+      const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+      for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+      const gfMul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
+      function rsGenPoly(deg) {
+        let p = [1];
+        for (let i = 0; i < deg; i++) {
+          const n = new Array(p.length + 1).fill(0);
+          for (let j = 0; j < p.length; j++) { n[j] ^= p[j]; n[j + 1] ^= gfMul(p[j], EXP[i]); }
+          p = n;
+        }
+        return p;
+      }
+      function rsRemainder(data, ecLen) {
+        const gen = rsGenPoly(ecLen), rem = new Uint8Array(ecLen);
+        for (const b of data) {
+          const f = b ^ rem[0]; rem.copyWithin(0, 1); rem[ecLen - 1] = 0;
+          if (f) for (let i = 0; i < ecLen; i++) rem[i] ^= gfMul(gen[i + 1], f);
+        }
+        return rem;
+      }
+      const VERS = [null,[1,19,7,[[1,19]],[]],[2,34,10,[[1,34]],[6,18]],[3,55,15,[[1,55]],[6,22]],[4,80,20,[[1,80]],[6,26]],[5,108,26,[[1,108]],[6,30]],[6,136,18,[[2,68]],[6,34]],[7,156,20,[[2,78]],[6,22,38]],[8,194,24,[[2,97]],[6,24,42]],[9,232,30,[[2,116]],[6,26,46]],[10,274,18,[[2,68],[2,69]],[6,28,50]]];
+      const FMT_L = [0x77c4,0x72f3,0x7daa,0x789d,0x662f,0x6318,0x6c41,0x6976];
+      const VINFO = {7:0x07c94,8:0x085bc,9:0x09a99,10:0x0a4d3};
+      function encode(text) {
+        const bytes = new TextEncoder().encode(text);
+        let ver = 1;
+        while (ver <= 10 && bytes.length + (ver <= 9 ? 2 : 3) > VERS[ver][1]) ver++;
+        const [, totalData, ecLen, groups, align] = VERS[ver], size = ver * 4 + 17;
+        const bits = [], push = (v, l) => { for (let i = l - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+        push(4, 4); push(bytes.length, ver <= 9 ? 8 : 16);
+        for (const b of bytes) push(b, 8);
+        push(0, Math.min(4, totalData * 8 - bits.length));
+        while (bits.length % 8) bits.push(0);
+        const data = [];
+        for (let i = 0; i < bits.length; i += 8) { let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j]; data.push(v); }
+        for (let t = true; data.length < totalData; t = !t) data.push(t ? 0xec : 0x11);
+        const dBlks = [], eBlks = [];
+        let off = 0;
+        for (const [cnt, dl] of groups) for (let i = 0; i < cnt; i++) { const blk = data.slice(off, off + dl); off += dl; dBlks.push(blk); eBlks.push(rsRemainder(blk, ecLen)); }
+        const cw = [], maxD = Math.max(...dBlks.map(b => b.length));
+        for (let i = 0; i < maxD; i++) for (const b of dBlks) if (i < b.length) cw.push(b[i]);
+        for (let i = 0; i < ecLen; i++) for (const b of eBlks) cw.push(b[i]);
+        const mat = Array.from({ length: size }, () => new Int8Array(size));
+        const fn = Array.from({ length: size }, () => new Uint8Array(size));
+        const setF = (r, c, d) => { if (r >= 0 && r < size && c >= 0 && c < size) { mat[r][c] = d ? 1 : -1; fn[r][c] = 1; } };
+        const finder = (r0, c0) => { for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) { const d = Math.max(Math.abs(dr - 3), Math.abs(dc - 3)); setF(r0 + dr, c0 + dc, d !== 2 && d !== 4); } };
+        finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+        for (const r of align) for (const c of align) {
+          if ((r <= 8 && c <= 8) || (r <= 8 && c >= size - 8) || (r >= size - 8 && c <= 8)) continue;
+          for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setF(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+        }
+        for (let i = 8; i < size - 8; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+        setF(size - 8, 8, true);
+        for (let i = 0; i < 9; i++) if (i !== 6) { if (!fn[8][i]) setF(8, i, false); if (!fn[i][8]) setF(i, 8, false); }
+        for (let i = 0; i < 8; i++) { setF(8, size - 1 - i, false); setF(size - 1 - i, 8, false); }
+        if (ver >= 7) { const vb = VINFO[ver]; for (let i = 0; i < 18; i++) { const b = Boolean((vb >> i) & 1), a = size - 11 + (i % 3), k = Math.floor(i / 3); setF(a, k, b); setF(k, a, b); } }
+        let bi = 0, up = true;
+        for (let right = size - 1; right >= 1; right -= 2) {
+          if (right === 6) right = 5;
+          for (let st = 0; st < size; st++) {
+            const r = up ? size - 1 - st : st;
+            for (let j = 0; j < 2; j++) {
+              const c = right - j;
+              if (!fn[r][c]) {
+                let dark = false;
+                if (bi < cw.length * 8) { dark = Boolean((cw[bi >> 3] >> (7 - (bi & 7))) & 1); bi++; }
+                mat[r][c] = dark ? 1 : -1;
+              }
+            }
+          }
+          up = !up;
+        }
+        for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!fn[r][c] && (r + c) % 2 === 0) mat[r][c] = -mat[r][c];
+        const fmt = FMT_L[0];
+        for (let i = 0; i <= 5; i++) setF(8, i, Boolean((fmt >> (14 - i)) & 1));
+        setF(8, 7, Boolean((fmt >> 8) & 1)); setF(8, 8, Boolean((fmt >> 7) & 1)); setF(7, 8, Boolean((fmt >> 6) & 1));
+        for (let i = 9; i < 15; i++) setF(14 - i, 8, Boolean((fmt >> (14 - i)) & 1));
+        for (let i = 0; i < 8; i++) setF(8, size - 1 - i, Boolean((fmt >> i) & 1));
+        for (let i = 8; i < 15; i++) setF(size - 15 + i, 8, Boolean((fmt >> i) & 1));
+        setF(size - 8, 8, true);
+        return { size, mat };
+      }
+      function drawToCanvas(canvas, text) {
+        const ctx = canvas.getContext("2d"), { size, mat } = encode(text), quiet = 4, total = size + quiet * 2;
+        const w = canvas.width, cell = Math.max(2, Math.floor(w / total)), off = Math.floor((w - cell * total) / 2);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, w); ctx.fillStyle = "#000000";
+        for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (mat[r][c] === 1) ctx.fillRect(off + (c + quiet) * cell, off + (r + quiet) * cell, cell, cell);
+      }
+      return { drawToCanvas };
+    })();
+
+    const STORAGE_KEY = "hotel_qr_live_v1";
+    const DEFAULT_STATE = {
+      hotel: {
+        name: "Royal Spice Kitchen",
+        tagline: "Pure Indian & Tandoor • Fast Table Service",
+        upi: "royalspice@upi",
+        whatsapp: "919876543210",
+        reviewUrl: "https://g.page/r/royal-spice-demo/review",
+        baseUrl: "https://tanwar3703-cmyk.github.io/hotel-qr-demo"
+      },
+      menu: [
+        { id: 1, name: "Paneer Tikka", category: "Starters", price: 240, veg: true, available: true, desc: "Char-grilled cottage cheese cubes with mint chutney", tag: "Bestseller" },
+        { id: 2, name: "Crispy Corn", category: "Starters", price: 180, veg: true, available: true, desc: "Golden sweet corn tossed in spices", tag: "" },
+        { id: 3, name: "Chicken Malai Tikka", category: "Starters", price: 290, veg: false, available: true, desc: "Creamy marinated tandoori chicken skewers", tag: "Chef Special" },
+        { id: 4, name: "Paneer Butter Masala", category: "Main Course", price: 280, veg: true, available: true, desc: "Rich tomato cashew gravy with soft paneer", tag: "Bestseller" },
+        { id: 5, name: "Dal Tadka", category: "Main Course", price: 190, veg: true, available: true, desc: "Yellow lentils tempered with desi ghee", tag: "" },
+        { id: 6, name: "Hyderabadi Chicken Biryani", category: "Main Course", price: 320, veg: false, available: true, desc: "Slow-cooked dum biryani served with raita", tag: "Bestseller" },
+        { id: 7, name: "Butter Naan", category: "Breads", price: 55, veg: true, available: true, desc: "Soft tandoori naan brushed with butter", tag: "" },
+        { id: 8, name: "Garlic Naan", category: "Breads", price: 70, veg: true, available: true, desc: "Topped with roasted garlic & coriander", tag: "" },
+        { id: 9, name: "Masala Chai", category: "Beverages", price: 45, veg: true, available: true, desc: "Ginger & cardamom kadak Indian tea", tag: "" },
+        { id: 10, name: "Fresh Lime Soda", category: "Beverages", price: 80, veg: true, available: true, desc: "Chilled sparkling lemon cooler", tag: "" },
+        { id: 11, name: "Hot Gulab Jamun (2 pcs)", category: "Desserts", price: 110, veg: true, available: true, desc: "Soft khoya dumplings in saffron syrup", tag: "Sweet Hit" }
+      ],
+      orders: [],
+      feedbacks: [],
+      nextOrderId: 101
+    };
+
+    let state = (() => { try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch (e) {} return JSON.parse(JSON.stringify(DEFAULT_STATE)); })();
+    let cart = {}, activeCategory = "All", payMode = "upi", latestOrderId = null, activeTab = "customer", activeKitchenSub = "orders";
+    const saveState = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} };
+    const esc = s => String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.remove("hidden");
+      clearTimeout(el._t); el._t = setTimeout(() => el.classList.add("hidden"), 2400);
+    }
+    function playBeep() {
+      if (!document.getElementById("sound-toggle").checked) return;
+      try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(880, c.currentTime); g.gain.setValueAtTime(0.12, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.25); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.25); } catch (e) {}
+    }
+    function getCartSummary() {
+      let count = 0, subtotal = 0, items = [];
+      for (const [id, qty] of Object.entries(cart)) {
+        if (qty <= 0) continue;
+        const it = state.menu.find(m => m.id === Number(id));
+        if (!it) continue;
+        count += qty; subtotal += it.price * qty; items.push({ id: it.id, name: it.name, price: it.price, qty });
+      }
+      const gst = Math.round(subtotal * 0.05);
+      return { count, subtotal, gst, total: subtotal + gst, items };
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ["customer", "kitchen", "setup"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`tab-${t}`).className = t === tab
+          ? "px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center gap-1.5"
+          : "px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap text-[var(--muted-foreground)] flex items-center gap-1.5";
+      });
+      if (tab === "kitchen") renderKitchen();
+      if (tab === "setup") { populateSettingsForm(); renderTableQR(); }
+      updateCartBar();
+    }
+    function switchKitchenSub(sub) {
+      activeKitchenSub = sub;
+      ["orders", "menu", "feedback"].forEach(s => {
+        document.getElementById(`kitchen-${s}-panel`).classList.toggle("hidden", s !== sub);
+        document.getElementById(`ksub-${s}`).className = s === sub
+          ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] border border-[var(--primary)]"
+          : "px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]";
+      });
+      renderKitchen();
+    }
+
+    function syncHotelBranding() {
+      document.getElementById("topbar-hotel-name").textContent = state.hotel.name;
+      document.getElementById("cust-hotel-name").textContent = state.hotel.name;
+      document.getElementById("cust-hotel-tagline").textContent = state.hotel.tagline;
+      document.getElementById("header-review-link").href = state.hotel.reviewUrl;
+      document.getElementById("modal-google-review-btn").href = state.hotel.reviewUrl;
+    }
+    function onTableChange() {
+      const t = document.getElementById("table-select").value;
+      document.getElementById("qr-table-label").value = t;
+      showToast(`Switched to ${t}`);
+    }
+    function renderCategories() {
+      const cats = ["All", ...new Set(state.menu.map(m => m.category))];
+      document.getElementById("category-strip").innerHTML = cats.map(c =>
+        `<button onclick="setCategory('${c.replace(/'/g,"\\'")}')" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border ${c === activeCategory ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]"}">${esc(c)}</button>`
+      ).join("");
+    }
+    function setCategory(c) { activeCategory = c; renderCategories(); renderMenu(); }
+    function renderMenu() {
+      const q = document.getElementById("menu-search").value.trim().toLowerCase();
+      const vegOnly = document.getElementById("veg-only-toggle").checked;
+      const list = state.menu.filter(i => (activeCategory === "All" || i.category === activeCategory) && (!vegOnly || i.veg) && (!q || i.name.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q)));
+      const grid = document.getElementById("menu-grid");
+      if (!list.length) { grid.innerHTML = `<div class="sm:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 text-center text-xs text-[var(--muted-foreground)]">No dishes found.</div>`; return; }
+      grid.innerHTML = list.map(it => {
+        const qty = cart[it.id] || 0;
+        return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex items-start justify-between gap-3 ${!it.available ? "opacity-55" : ""}">
+          <div class="space-y-1 min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="${it.veg ? "veg-icon" : "nonveg-icon"}"></span>
+              <span class="font-semibold text-sm">${esc(it.name)}</span>
+              ${it.tag ? `<span class="px-1.5 py-0.5 rounded text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)]">${esc(it.tag)}</span>` : ""}
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">${esc(it.desc || it.category)}</p>
+            <div class="font-bold text-sm tabular-nums pt-0.5">₹${it.price}</div>
+          </div>
+          <div class="shrink-0 pt-1">
+            ${!it.available ? `<span class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)]">Out of Stock</span>`
+              : qty === 0 ? `<button onclick="updateQty(${it.id},1)" class="px-3.5 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] text-xs font-bold">+ ADD</button>`
+              : `<div class="inline-flex items-center rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)]"><button onclick="updateQty(${it.id},-1)" class="px-2.5 py-1.5 text-xs font-bold">−</button><span class="px-2 text-xs font-bold tabular-nums">${qty}</span><button onclick="updateQty(${it.id},1)" class="px-2.5 py-1.5 text-xs font-bold">+</button></div>`}
+          </div>
+        </div>`;
+      }).join("");
+    }
+    function updateQty(id, d) {
+      const n = (cart[id] || 0) + d;
+      if (n <= 0) delete cart[id]; else cart[id] = n;
+      renderMenu(); updateCartBar();
+      if (!document.getElementById("checkout-modal").classList.contains("hidden")) renderCheckout();
+    }
+    function updateCartBar() {
+      const { count, total } = getCartSummary(), bar = document.getElementById("cart-bar");
+      if (count > 0 && activeTab === "customer") {
+        document.getElementById("cart-bar-count").textContent = `${count} item${count > 1 ? "s" : ""} in cart`;
+        document.getElementById("cart-bar-total").textContent = `₹${total} (incl. GST)`;
+        bar.classList.remove("hidden");
+      } else bar.classList.add("hidden");
+    }
+
+    function openCheckoutModal() {
+      if (!getCartSummary().count) return;
+      document.getElementById("checkout-table-label").textContent = document.getElementById("table-select").value;
+      document.getElementById("checkout-modal").classList.remove("hidden");
+      selectPayMode(payMode); renderCheckout();
+    }
+    function closeCheckoutModal() { document.getElementById("checkout-modal").classList.add("hidden"); }
+    function selectPayMode(m) {
+      payMode = m;
+      const a = "p-2.5 rounded-xl border-2 border-[var(--primary)] bg-orange-50 text-left text-xs";
+      const b = "p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-left text-xs";
+      document.getElementById("paymode-upi").className = m === "upi" ? a : b;
+      document.getElementById("paymode-counter").className = m === "counter" ? a : b;
+      document.getElementById("upi-pay-box").classList.toggle("hidden", m !== "upi");
+      document.getElementById("place-order-btn").textContent = m === "upi" ? "I Have Paid via UPI • Place Order" : "Place Order (Pay at Counter)";
+      if (m === "upi") renderUpiQR();
+    }
+    function renderCheckout() {
+      const { items, subtotal, gst, total } = getCartSummary();
+      if (!items.length) { closeCheckoutModal(); return; }
+      document.getElementById("checkout-items").innerHTML = items.map(it =>
+        `<div class="flex items-center justify-between gap-2 text-xs py-1"><div class="min-w-0 flex-1"><div class="font-medium truncate">${esc(it.name)}</div><div class="text-[var(--muted-foreground)]">₹${it.price} × ${it.qty}</div></div><div class="flex items-center gap-2"><div class="inline-flex items-center rounded-lg border border-[var(--border)]"><button onclick="updateQty(${it.id},-1)" class="px-2 py-1 font-bold">−</button><span class="px-2 tabular-nums">${it.qty}</span><button onclick="updateQty(${it.id},1)" class="px-2 py-1 font-bold">+</button></div><span class="font-semibold tabular-nums w-12 text-right">₹${it.price * it.qty}</span></div></div>`
+      ).join("");
+      document.getElementById("bill-subtotal").textContent = `₹${subtotal}`;
+      document.getElementById("bill-gst").textContent = `₹${gst}`;
+      document.getElementById("bill-grand").textContent = `₹${total}`;
+      if (payMode === "upi") renderUpiQR();
+    }
+    function renderUpiQR() {
+      const { total } = getCartSummary(), table = document.getElementById("table-select").value;
+      const url = `upi://pay?pa=${encodeURIComponent(state.hotel.upi)}&pn=${encodeURIComponent(state.hotel.name)}&am=${total}&cu=INR&tn=${encodeURIComponent("Order " + table)}`;
+      document.getElementById("upi-amount-label").textContent = `₹${total}`;
+      document.getElementById("upi-id-label").textContent = state.hotel.upi;
+      document.getElementById("upi-deep-link").href = url;
+      try { MiniQR.drawToCanvas(document.getElementById("upi-qr-canvas"), url); } catch (e) {}
+    }
+    function placeOrder() {
+      const { items, subtotal, gst, total } = getCartSummary();
+      if (!items.length) return;
+      const order = {
+        id: state.nextOrderId++, table: document.getElementById("table-select").value,
+        customerName: document.getElementById("cust-name").value.trim() || "Walk-in Guest",
+        note: document.getElementById("cust-note").value.trim(),
+        items, subtotal, gst, total, payMode, paid: payMode === "upi", status: "Pending",
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      };
+      state.orders.unshift(order); latestOrderId = order.id; cart = {}; saveState();
+      closeCheckoutModal(); renderMenu(); updateCartBar(); updateKitchenBadge(); renderActiveOrderBanner(); playBeep();
+      document.getElementById("success-heading").textContent = order.paid ? "Payment Received & Order Sent!" : "Order Sent to Kitchen!";
+      document.getElementById("success-sub").textContent = `Order #${order.id} • ${order.table} • ₹${order.total} (${order.paid ? "Paid via UPI" : "Pay at Counter"})`;
+      document.getElementById("private-feedback-box").classList.add("hidden");
+      document.getElementById("private-feedback-done").classList.add("hidden");
+      document.getElementById("private-feedback-text").value = "";
+      openReviewModal();
+    }
+    function renderActiveOrderBanner() {
+      const b = document.getElementById("active-order-banner"), o = state.orders.find(x => x.id === latestOrderId);
+      if (!o) { b.classList.add("hidden"); return; }
+      b.classList.remove("hidden");
+      document.getElementById("active-order-title").textContent = `Order #${o.id} • ${o.table} • ₹${o.total}`;
+      document.getElementById("active-order-status").textContent = o.status;
+    }
+    function sendWhatsAppForLatest() {
+      const o = state.orders.find(x => x.id === latestOrderId) || state.orders[0];
+      if (!o) return;
+      const txt = [`*New Order #${o.id}* (${state.hotel.name})`, `Table: ${o.table}`, `Guest: ${o.customerName}`, "---", ...o.items.map(i => `${i.qty}x ${i.name} - ₹${i.price * i.qty}`), "---", `Total (incl. GST): ₹${o.total}`, `Payment: ${o.paid ? "Paid via UPI" : "Pay at Counter"}`, o.note ? `Note: ${o.note}` : ""].filter(Boolean).join("\n");
+      window.open(`https://wa.me/${state.hotel.whatsapp.replace(/\D/g,"")}?text=${encodeURIComponent(txt)}`, "_blank", "noopener");
+    }
+
+    const openReviewModal = () => document.getElementById("review-modal").classList.remove("hidden");
+    const closeReviewModal = () => document.getElementById("review-modal").classList.add("hidden");
+    function selectStar(n) {
+      document.querySelectorAll(".star-btn").forEach((b, i) => b.style.opacity = i < n ? "1" : "0.25");
+      if (n <= 3) document.getElementById("private-feedback-box").classList.remove("hidden");
+    }
+    const togglePrivateFeedback = () => document.getElementById("private-feedback-box").classList.toggle("hidden");
+    function submitPrivateFeedback() {
+      const t = document.getElementById("private-feedback-text").value.trim();
+      if (!t) return;
+      state.feedbacks.unshift({ id: Date.now(), table: document.getElementById("table-select").value, text: t, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+      saveState();
+      document.getElementById("private-feedback-box").classList.add("hidden");
+      document.getElementById("private-feedback-done").classList.remove("hidden");
+      showToast("Feedback sent to Manager");
+    }
+
+    function updateKitchenBadge() {
+      const c = state.orders.filter(o => o.status !== "Completed").length, b = document.getElementById("kitchen-badge");
+      b.textContent = c; b.classList.toggle("hidden", c === 0);
+    }
+    function renderKitchen() {
+      document.getElementById("stat-orders").textContent = state.orders.length;
+      document.getElementById("stat-revenue").textContent = `₹${state.orders.reduce((s, o) => s + o.total, 0)}`;
+      document.getElementById("stat-active").textContent = state.orders.filter(o => o.status !== "Completed").length;
+      document.getElementById("stat-feedbacks").textContent = state.feedbacks.length;
+      updateKitchenBadge();
+      const oe = document.getElementById("kitchen-orders-panel");
+      oe.innerHTML = !state.orders.length
+        ? `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 text-center text-xs text-[var(--muted-foreground)]">No orders yet. Place a test order from Customer Menu!</div>`
+        : state.orders.map(o => `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2 flex-wrap"><span class="font-bold text-sm">#${o.id} • ${esc(o.table)}</span><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${o.paid ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}">${o.paid ? "PAID (UPI)" : "UNPAID (Counter)"}</span><span class="text-xs text-[var(--muted-foreground)]">${o.time} • ${esc(o.customerName)}</span></div><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">${o.status}</span></div><div class="bg-[var(--background)] rounded-lg p-2.5 space-y-1 text-xs">${o.items.map(i => `<div class="flex justify-between"><span><strong>${i.qty}×</strong> ${esc(i.name)}</span><span>₹${i.price * i.qty}</span></div>`).join("")}${o.note ? `<div class="pt-1 text-amber-700 font-medium">Note: ${esc(o.note)}</div>` : ""}<div class="pt-1.5 mt-1 border-t border-[var(--border)] flex justify-between font-bold"><span>Total (incl. GST)</span><span>₹${o.total}</span></div></div><div class="flex flex-wrap gap-2">${o.status==="Pending"?`<button onclick="setOrderStatus(${o.id},'Preparing')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold">Accept &amp; Prepare</button>`:""}${o.status==="Preparing"?`<button onclick="setOrderStatus(${o.id},'Ready')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold">Mark Ready</button>`:""}${o.status==="Ready"?`<button onclick="setOrderStatus(${o.id},'Completed')" class="px-3 py-1.5 rounded-lg bg-[var(--success)] text-white text-xs font-semibold">Complete Order</button>`:""}${!o.paid?`<button onclick="markOrderPaid(${o.id})" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">Mark Paid</button>`:""}</div></div>`).join("");
+
+      document.getElementById("admin-menu-list").innerHTML = state.menu.map(i =>
+        `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2 min-w-0"><span class="${i.veg?"veg-icon":"nonveg-icon"}"></span><div><div class="font-semibold">${esc(i.name)}</div><div class="text-[var(--muted-foreground)]">${esc(i.category)}</div></div></div><div class="flex items-center gap-2"><span>₹</span><input type="number" value="${i.price}" min="1" onchange="updateItemPrice(${i.id},this.value)" class="w-16 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]" /><button onclick="toggleItemStock(${i.id})" class="px-2.5 py-1 rounded-lg font-medium border ${i.available?"border-green-600 text-green-700":"border-red-600 text-red-700"}">${i.available?"In Stock":"Out of Stock"}</button><button onclick="deleteMenuItem(${i.id})" class="px-2 py-1 rounded-lg border border-[var(--border)] text-red-600">Delete</button></div></div>`
+      ).join("");
+
+      document.getElementById("kitchen-feedback-panel").innerHTML = !state.feedbacks.length
+        ? `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 text-center text-xs text-[var(--muted-foreground)]">No private guest feedback yet.</div>`
+        : state.feedbacks.map(f => `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 text-xs space-y-1"><div class="flex justify-between text-[var(--muted-foreground)]"><span class="font-semibold text-[var(--foreground)]">${esc(f.table)}</span><span>${f.time}</span></div><p>${esc(f.text)}</p></div>`).join("");
+    }
+    function setOrderStatus(id, s) { const o = state.orders.find(x => x.id === id); if (!o) return; o.status = s; saveState(); renderKitchen(); renderActiveOrderBanner(); showToast(`Order #${id} → ${s}`); }
+    function markOrderPaid(id) { const o = state.orders.find(x => x.id === id); if (!o) return; o.paid = true; saveState(); renderKitchen(); showToast(`Order #${id} Paid`); }
+    function addMenuItem(e) {
+      e.preventDefault();
+      const name = document.getElementById("new-item-name").value.trim(), price = Number(document.getElementById("new-item-price").value), category = document.getElementById("new-item-cat").value, veg = document.querySelector('input[name="new-veg"]:checked').value === "veg";
+      if (!name || price <= 0) return;
+      state.menu.unshift({ id: Date.now(), name, category, price, veg, available: true, desc: "Freshly prepared on order", tag: "New" });
+      saveState(); document.getElementById("new-item-name").value = ""; document.getElementById("new-item-price").value = "";
+      renderCategories(); renderMenu(); renderKitchen(); showToast(`Added "${name}"`);
+    }
+    function updateItemPrice(id, v) { const i = state.menu.find(m => m.id === id); if (!i) return; i.price = Math.max(1, Number(v) || i.price); saveState(); renderMenu(); showToast("Price updated"); }
+    function toggleItemStock(id) { const i = state.menu.find(m => m.id === id); if (!i) return; i.available = !i.available; if (!i.available) delete cart[id]; saveState(); renderMenu(); updateCartBar(); renderKitchen(); }
+    function deleteMenuItem(id) { state.menu = state.menu.filter(m => m.id !== id); delete cart[id]; saveState(); renderCategories(); renderMenu(); updateCartBar(); renderKitchen(); }
+
+    function populateSettingsForm() {
+      document.getElementById("cfg-name").value = state.hotel.name;
+      document.getElementById("cfg-tagline").value = state.hotel.tagline;
+      document.getElementById("cfg-upi").value = state.hotel.upi;
+      document.getElementById("cfg-whatsapp").value = state.hotel.whatsapp;
+      document.getElementById("cfg-review").value = state.hotel.reviewUrl;
+      document.getElementById("cfg-baseurl").value = state.hotel.baseUrl;
+    }
+    function saveHotelSettings(e) {
+      e.preventDefault();
+      state.hotel = {
+        name: document.getElementById("cfg-name").value.trim(),
+        tagline: document.getElementById("cfg-tagline").value.trim(),
+        upi: document.getElementById("cfg-upi").value.trim(),
+        whatsapp: document.getElementById("cfg-whatsapp").value.trim(),
+        reviewUrl: document.getElementById("cfg-review").value.trim(),
+        baseUrl: document.getElementById("cfg-baseurl").value.trim().replace(/\/+$/, "")
+      };
+      saveState(); syncHotelBranding(); renderTableQR();
+      const msg = document.getElementById("cfg-saved-msg"); msg.style.opacity = "1"; setTimeout(() => msg.style.opacity = "0", 2000);
+      showToast("Hotel settings saved!");
+    }
+    function renderTableQR() {
+      const table = document.getElementById("qr-table-label").value.trim() || "Table 1";
+      const fullUrl = `${state.hotel.baseUrl}/?table=${encodeURIComponent(table)}`;
+      document.getElementById("qr-card-hotel").textContent = state.hotel.name;
+      document.getElementById("qr-card-table").textContent = table;
+      document.getElementById("qr-card-url").textContent = fullUrl;
+      try { MiniQR.drawToCanvas(document.getElementById("table-qr-canvas"), fullUrl); } catch (e) {}
+    }
+    function downloadTableQR() {
+      const link = document.createElement("a");
+      link.download = `hotel-table-qr.png`;
+      link.href = document.getElementById("table-qr-canvas").toDataURL("image/png");
+      link.click();
+    }
+
+    (function init() {
+      if ((location.protocol === "https:" || location.protocol === "http:") && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && state.hotel.baseUrl === DEFAULT_STATE.hotel.baseUrl) {
+        state.hotel.baseUrl = (location.origin + location.pathname).replace(/\/+$/, "");
+      }
+      const urlTable = new URLSearchParams(location.search).get("table");
+      if (urlTable) {
+        const sel = document.getElementById("table-select");
+        if (![...sel.options].some(o => o.value === urlTable)) { const o = document.createElement("option"); o.value = o.textContent = urlTable; sel.appendChild(o); }
+        sel.value = urlTable; document.getElementById("qr-table-label").value = urlTable;
+      }
+      syncHotelBranding(); renderCategories(); renderMenu(); updateKitchenBadge(); switchTab("customer"); switchKitchenSub("orders");
+    })();
+  </script>
+</body>
+</html>
