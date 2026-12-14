@@ -124,7 +124,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
           <button onclick="switchKitchenSub('orders')" id="ksub-orders" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)]">Live Orders</button>
-          <button onclick="switchKitchenSub('menu')" id="ksub-menu" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)]">Edit Menu &amp; Stock</button>
+          <button onclick="switchKitchenSub('menu')" id="ksub-menu" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)]">Edit Menu &amp; Photos</button>
           <button onclick="switchKitchenSub('feedback')" id="ksub-feedback" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)]">Manager Feedback</button>
         </div>
         <label class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
@@ -136,7 +136,7 @@
 
       <div id="kitchen-menu-panel" class="hidden space-y-4">
         <form onsubmit="addMenuItem(event)" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-          <div class="font-semibold text-sm">+ Add New Dish</div>
+          <div class="font-semibold text-sm">+ Add New Dish with Photo</div>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
             <input id="new-item-name" required type="text" placeholder="Dish name (e.g. Dal Makhani)" class="sm:col-span-2 text-xs px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
             <input id="new-item-price" required type="number" min="1" placeholder="Price (₹)" class="text-xs px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
@@ -147,6 +147,14 @@
               <option value="Beverages">Beverages</option>
               <option value="Desserts">Desserts</option>
             </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <input id="new-item-img-url" type="url" placeholder="Paste photo URL (Optional)" class="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+              <span id="new-item-file-label" class="text-[var(--muted-foreground)] truncate">Or upload photo from phone</span>
+              <input id="new-item-img-file" type="file" accept="image/*" onchange="onNewDishFile(event)" class="hidden" />
+              <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold shrink-0">Choose</span>
+            </label>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-3 text-xs">
@@ -381,7 +389,8 @@
       return { drawToCanvas };
     })();
 
-    const STORAGE_KEY = "hotel_qr_live_v1";
+    const W = f => `https://commons.wikimedia.org/wiki/Special:FilePath/${f}?width=400`;
+    const STORAGE_KEY = "hotel_qr_live_v2";
     const DEFAULT_STATE = {
       hotel: {
         name: "Royal Spice Kitchen",
@@ -392,17 +401,17 @@
         baseUrl: "https://tanwar3703-cmyk.github.io/hotel-qr-demo"
       },
       menu: [
-        { id: 1, name: "Paneer Tikka", category: "Starters", price: 240, veg: true, available: true, desc: "Char-grilled cottage cheese cubes with mint chutney", tag: "Bestseller" },
-        { id: 2, name: "Crispy Corn", category: "Starters", price: 180, veg: true, available: true, desc: "Golden sweet corn tossed in spices", tag: "" },
-        { id: 3, name: "Chicken Malai Tikka", category: "Starters", price: 290, veg: false, available: true, desc: "Creamy marinated tandoori chicken skewers", tag: "Chef Special" },
-        { id: 4, name: "Paneer Butter Masala", category: "Main Course", price: 280, veg: true, available: true, desc: "Rich tomato cashew gravy with soft paneer", tag: "Bestseller" },
-        { id: 5, name: "Dal Tadka", category: "Main Course", price: 190, veg: true, available: true, desc: "Yellow lentils tempered with desi ghee", tag: "" },
-        { id: 6, name: "Hyderabadi Chicken Biryani", category: "Main Course", price: 320, veg: false, available: true, desc: "Slow-cooked dum biryani served with raita", tag: "Bestseller" },
-        { id: 7, name: "Butter Naan", category: "Breads", price: 55, veg: true, available: true, desc: "Soft tandoori naan brushed with butter", tag: "" },
-        { id: 8, name: "Garlic Naan", category: "Breads", price: 70, veg: true, available: true, desc: "Topped with roasted garlic & coriander", tag: "" },
-        { id: 9, name: "Masala Chai", category: "Beverages", price: 45, veg: true, available: true, desc: "Ginger & cardamom kadak Indian tea", tag: "" },
-        { id: 10, name: "Fresh Lime Soda", category: "Beverages", price: 80, veg: true, available: true, desc: "Chilled sparkling lemon cooler", tag: "" },
-        { id: 11, name: "Hot Gulab Jamun (2 pcs)", category: "Desserts", price: 110, veg: true, available: true, desc: "Soft khoya dumplings in saffron syrup", tag: "Sweet Hit" }
+        { id: 1, name: "Paneer Tikka", category: "Starters", price: 240, veg: true, available: true, desc: "Char-grilled cottage cheese cubes with mint chutney", tag: "Bestseller", img: W("Paneer_tikka.jpg") },
+        { id: 2, name: "Punjabi Samosa (2 pcs)", category: "Starters", price: 110, veg: true, available: true, desc: "Crispy golden samosas served with mint & imli chutney", tag: "Popular", img: W("North_Indian_style_samosa.jpg") },
+        { id: 3, name: "Chicken Malai Tikka", category: "Starters", price: 290, veg: false, available: true, desc: "Creamy marinated tandoori chicken skewers", tag: "Chef Special", img: W("Chicken_Tikka.jpg") },
+        { id: 4, name: "Paneer Butter Masala", category: "Main Course", price: 280, veg: true, available: true, desc: "Rich tomato cashew gravy with soft paneer", tag: "Bestseller", img: W("Paneer_butter_masala.jpg") },
+        { id: 5, name: "Dal Tadka", category: "Main Course", price: 190, veg: true, available: true, desc: "Yellow lentils tempered with desi ghee & garlic", tag: "", img: W("Dal_Tadka-Delhi.jpg") },
+        { id: 6, name: "Hyderabadi Chicken Biryani", category: "Main Course", price: 320, veg: false, available: true, desc: "Slow-cooked dum biryani served with raita", tag: "Bestseller", img: W("Chicken_Biryani.jpg") },
+        { id: 7, name: "Butter Naan", category: "Breads", price: 55, veg: true, available: true, desc: "Soft tandoori naan brushed with salted butter", tag: "", img: W("Butter_naan.jpg") },
+        { id: 8, name: "Garlic Naan", category: "Breads", price: 70, veg: true, available: true, desc: "Topped with roasted garlic & fresh coriander", tag: "", img: W("Garlic_Naan.JPG") },
+        { id: 9, name: "Masala Chai", category: "Beverages", price: 45, veg: true, available: true, desc: "Ginger & cardamom kadak Indian tea", tag: "", img: W("Masala_Chai.jpg") },
+        { id: 10, name: "Fresh Lime Soda", category: "Beverages", price: 80, veg: true, available: true, desc: "Chilled sparkling mint lemon cooler", tag: "", img: W("Mint_lemonade.jpg") },
+        { id: 11, name: "Hot Gulab Jamun (2 pcs)", category: "Desserts", price: 110, veg: true, available: true, desc: "Soft khoya dumplings in warm saffron syrup", tag: "Sweet Hit", img: W("Gulab_Jamun,_New_Delhi.jpg") }
       ],
       orders: [],
       feedbacks: [],
@@ -410,7 +419,7 @@
     };
 
     let state = (() => { try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch (e) {} return JSON.parse(JSON.stringify(DEFAULT_STATE)); })();
-    let cart = {}, activeCategory = "All", payMode = "upi", latestOrderId = null, activeTab = "customer", activeKitchenSub = "orders";
+    let cart = {}, activeCategory = "All", payMode = "upi", latestOrderId = null, activeTab = "customer", activeKitchenSub = "orders", pendingNewDishImg = "";
     const saveState = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} };
     const esc = s => String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
 
@@ -423,6 +432,37 @@
       if (!document.getElementById("sound-toggle").checked) return;
       try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(880, c.currentTime); g.gain.setValueAtTime(0.12, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.25); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.25); } catch (e) {}
     }
+    function resizeImageFile(file, cb) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const max = 260, ratio = Math.min(max / img.width, max / img.height, 1);
+          const cv = document.createElement("canvas");
+          cv.width = Math.round(img.width * ratio); cv.height = Math.round(img.height * ratio);
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          cb(cv.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function onNewDishFile(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      document.getElementById("new-item-file-label").textContent = f.name;
+      resizeImageFile(f, dataUrl => { pendingNewDishImg = dataUrl; showToast("Photo ready!"); });
+    }
+    function uploadDishPhoto(id, e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      resizeImageFile(f, dataUrl => {
+        const item = state.menu.find(m => m.id === id);
+        if (!item) return;
+        item.img = dataUrl; saveState(); renderMenu(); renderKitchen(); showToast("Dish photo updated!");
+      });
+    }
+
     function getCartSummary() {
       let count = 0, subtotal = 0, items = [];
       for (const [id, qty] of Object.entries(cart)) {
@@ -477,6 +517,9 @@
       ).join("");
     }
     function setCategory(c) { activeCategory = c; renderCategories(); renderMenu(); }
+
+    const FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#ffedd5"/><text x="60" y="72" text-anchor="middle" font-size="44">🍛</text></svg>`);
+
     function renderMenu() {
       const q = document.getElementById("menu-search").value.trim().toLowerCase();
       const vegOnly = document.getElementById("veg-only-toggle").checked;
@@ -485,20 +528,25 @@
       if (!list.length) { grid.innerHTML = `<div class="sm:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 text-center text-xs text-[var(--muted-foreground)]">No dishes found.</div>`; return; }
       grid.innerHTML = list.map(it => {
         const qty = cart[it.id] || 0;
+        const imgSrc = it.img || FALLBACK_SVG;
         return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex items-start justify-between gap-3 ${!it.available ? "opacity-55" : ""}">
           <div class="space-y-1 min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="${it.veg ? "veg-icon" : "nonveg-icon"}"></span>
-              <span class="font-semibold text-sm">${esc(it.name)}</span>
-              ${it.tag ? `<span class="px-1.5 py-0.5 rounded text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)]">${esc(it.tag)}</span>` : ""}
+              ${it.tag ? `<span class="px-1.5 py-0.5 rounded text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">${esc(it.tag)}</span>` : ""}
             </div>
-            <p class="text-xs text-[var(--muted-foreground)]">${esc(it.desc || it.category)}</p>
-            <div class="font-bold text-sm tabular-nums pt-0.5">₹${it.price}</div>
+            <div class="font-bold text-sm leading-snug">${esc(it.name)}</div>
+            <div class="font-bold text-sm tabular-nums text-[var(--foreground)]">₹${it.price}</div>
+            <p class="text-xs text-[var(--muted-foreground)] line-clamp-2">${esc(it.desc || it.category)}</p>
           </div>
-          <div class="shrink-0 pt-1">
-            ${!it.available ? `<span class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)]">Out of Stock</span>`
-              : qty === 0 ? `<button onclick="updateQty(${it.id},1)" class="px-3.5 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] text-xs font-bold">+ ADD</button>`
-              : `<div class="inline-flex items-center rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)]"><button onclick="updateQty(${it.id},-1)" class="px-2.5 py-1.5 text-xs font-bold">−</button><span class="px-2 text-xs font-bold tabular-nums">${qty}</span><button onclick="updateQty(${it.id},1)" class="px-2.5 py-1.5 text-xs font-bold">+</button></div>`}
+          <div class="shrink-0 w-24 flex flex-col items-center">
+            <img src="${esc(imgSrc)}" alt="${esc(it.name)}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_SVG}'"
+              class="w-24 h-24 rounded-xl object-cover border border-[var(--border)] bg-orange-50" />
+            <div class="-mt-3.5 z-10">
+              ${!it.available ? `<span class="px-2 py-1 rounded-lg bg-white border border-[var(--border)] text-xs text-[var(--muted-foreground)] shadow-sm">Sold Out</span>`
+                : qty === 0 ? `<button onclick="updateQty(${it.id},1)" class="px-4 py-1.5 rounded-lg bg-white border border-[var(--primary)] text-[var(--primary)] text-xs font-extrabold shadow-sm">+ ADD</button>`
+                : `<div class="inline-flex items-center rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm"><button onclick="updateQty(${it.id},-1)" class="px-2.5 py-1.5 text-xs font-bold">−</button><span class="px-2 text-xs font-bold tabular-nums">${qty}</span><button onclick="updateQty(${it.id},1)" class="px-2.5 py-1.5 text-xs font-bold">+</button></div>`}
+            </div>
           </div>
         </div>`;
       }).join("");
@@ -620,7 +668,24 @@
         : state.orders.map(o => `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2 flex-wrap"><span class="font-bold text-sm">#${o.id} • ${esc(o.table)}</span><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${o.paid ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}">${o.paid ? "PAID (UPI)" : "UNPAID (Counter)"}</span><span class="text-xs text-[var(--muted-foreground)]">${o.time} • ${esc(o.customerName)}</span></div><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">${o.status}</span></div><div class="bg-[var(--background)] rounded-lg p-2.5 space-y-1 text-xs">${o.items.map(i => `<div class="flex justify-between"><span><strong>${i.qty}×</strong> ${esc(i.name)}</span><span>₹${i.price * i.qty}</span></div>`).join("")}${o.note ? `<div class="pt-1 text-amber-700 font-medium">Note: ${esc(o.note)}</div>` : ""}<div class="pt-1.5 mt-1 border-t border-[var(--border)] flex justify-between font-bold"><span>Total (incl. GST)</span><span>₹${o.total}</span></div></div><div class="flex flex-wrap gap-2">${o.status==="Pending"?`<button onclick="setOrderStatus(${o.id},'Preparing')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold">Accept &amp; Prepare</button>`:""}${o.status==="Preparing"?`<button onclick="setOrderStatus(${o.id},'Ready')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold">Mark Ready</button>`:""}${o.status==="Ready"?`<button onclick="setOrderStatus(${o.id},'Completed')" class="px-3 py-1.5 rounded-lg bg-[var(--success)] text-white text-xs font-semibold">Complete Order</button>`:""}${!o.paid?`<button onclick="markOrderPaid(${o.id})" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium">Mark Paid</button>`:""}</div></div>`).join("");
 
       document.getElementById("admin-menu-list").innerHTML = state.menu.map(i =>
-        `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2 min-w-0"><span class="${i.veg?"veg-icon":"nonveg-icon"}"></span><div><div class="font-semibold">${esc(i.name)}</div><div class="text-[var(--muted-foreground)]">${esc(i.category)}</div></div></div><div class="flex items-center gap-2"><span>₹</span><input type="number" value="${i.price}" min="1" onchange="updateItemPrice(${i.id},this.value)" class="w-16 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]" /><button onclick="toggleItemStock(${i.id})" class="px-2.5 py-1 rounded-lg font-medium border ${i.available?"border-green-600 text-green-700":"border-red-600 text-red-700"}">${i.available?"In Stock":"Out of Stock"}</button><button onclick="deleteMenuItem(${i.id})" class="px-2 py-1 rounded-lg border border-[var(--border)] text-red-600">Delete</button></div></div>`
+        `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="${esc(i.img || FALLBACK_SVG)}" alt="${esc(i.name)}" onerror="this.onerror=null;this.src='${FALLBACK_SVG}'" class="w-11 h-11 rounded-lg object-cover border border-[var(--border)] shrink-0" />
+            <div>
+              <div class="flex items-center gap-1.5"><span class="${i.veg?"veg-icon":"nonveg-icon"}"></span><span class="font-semibold">${esc(i.name)}</span></div>
+              <div class="text-[var(--muted-foreground)]">${esc(i.category)}</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer font-medium">
+              Change Photo
+              <input type="file" accept="image/*" onchange="uploadDishPhoto(${i.id},event)" class="hidden" />
+            </label>
+            <span>₹</span><input type="number" value="${i.price}" min="1" onchange="updateItemPrice(${i.id},this.value)" class="w-16 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]" />
+            <button onclick="toggleItemStock(${i.id})" class="px-2.5 py-1 rounded-lg font-medium border ${i.available?"border-green-600 text-green-700":"border-red-600 text-red-700"}">${i.available?"In Stock":"Out of Stock"}</button>
+            <button onclick="deleteMenuItem(${i.id})" class="px-2 py-1 rounded-lg border border-[var(--border)] text-red-600">Delete</button>
+          </div>
+        </div>`
       ).join("");
 
       document.getElementById("kitchen-feedback-panel").innerHTML = !state.feedbacks.length
@@ -632,9 +697,13 @@
     function addMenuItem(e) {
       e.preventDefault();
       const name = document.getElementById("new-item-name").value.trim(), price = Number(document.getElementById("new-item-price").value), category = document.getElementById("new-item-cat").value, veg = document.querySelector('input[name="new-veg"]:checked').value === "veg";
+      const imgUrl = pendingNewDishImg || document.getElementById("new-item-img-url").value.trim();
       if (!name || price <= 0) return;
-      state.menu.unshift({ id: Date.now(), name, category, price, veg, available: true, desc: "Freshly prepared on order", tag: "New" });
-      saveState(); document.getElementById("new-item-name").value = ""; document.getElementById("new-item-price").value = "";
+      state.menu.unshift({ id: Date.now(), name, category, price, veg, available: true, desc: "Freshly prepared on order", tag: "New", img: imgUrl });
+      saveState(); pendingNewDishImg = "";
+      document.getElementById("new-item-name").value = ""; document.getElementById("new-item-price").value = "";
+      document.getElementById("new-item-img-url").value = ""; document.getElementById("new-item-img-file").value = "";
+      document.getElementById("new-item-file-label").textContent = "Or upload photo from phone";
       renderCategories(); renderMenu(); renderKitchen(); showToast(`Added "${name}"`);
     }
     function updateItemPrice(id, v) { const i = state.menu.find(m => m.id === id); if (!i) return; i.price = Math.max(1, Number(v) || i.price); saveState(); renderMenu(); showToast("Price updated"); }
